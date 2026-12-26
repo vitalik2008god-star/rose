@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Мои проекты</title>
-  <script src="https://telegram.org"></script>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
@@ -82,14 +81,22 @@
       <div class="card-desc">Синхронный текст песни в реальном времени</div>
     </a>
 
-    <!-- Чтобы добавить 3-й проект, просто скопируй блок <a href="..."> ниже -->
+    <a href="wings.html" class="menu-card">
+      <div class="card-name">3. Крылья ангела</div>
+      <div class="card-desc">Парящие 3D-крылья с субтитрами под ONDA ANDAR</div>
+    </a>
   </div>
 
   <script>
-    if (window.Telegram && window.Telegram.WebApp) {
-      window.Telegram.WebApp.ready();
-      window.Telegram.WebApp.expand();
-    }
+    const tg = document.createElement("script");
+    tg.src = "https://telegram.org" + "/js/telegram-web-app.js";
+    tg.onload = () => {
+      if (window.Telegram?.WebApp) {
+        Telegram.WebApp.ready();
+        Telegram.WebApp.expand();
+      }
+    };
+    document.head.appendChild(tg);
   </script>
 </body>
 </html>
