@@ -31,7 +31,8 @@
     document.head.appendChild(tg);
 
     const WORD = "ангел*мой*";
-    
+
+    // --- СУБТИТРЫ (вставь сюда свой список из блокнота) ---
     const SUBTITLES = [
       [0.0,  "♪ ♪ ♪"],
       [21.0, "Эй, чё это ваще такое? (Эй, эй, эй)"],
@@ -75,7 +76,7 @@
 
     const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
     let W, H, COLS, ROWS, CW, CH;
-    const resize = () => { W = canvas.width = innerWidth; H = canvas.height = innerHeight; CW = W < 500 ? 5 : 8; CH = W < 500 ? 9 : 13; COLS = Math.floor(W / CW); ROWS = Math.floor(H / CH); };
+    const resize = () => { W = canvas.width = innerWidth; H = canvas.height = innerHeight; CW = W < 600 ? 5 : 8; CH = W < 600 ? 9 : 13; COLS = Math.floor(W / CW); ROWS = Math.floor(H / CH); };
     addEventListener("resize", resize); resize();
 
     const wingPts = [], crossPts = [], haloPts = [];
@@ -100,7 +101,6 @@
     addBox(-0.065, 0.065, -0.56, 0.46, -0.065, 0.065, 0.02);
     addBox(-0.34, 0.34, 0.07, 0.20, -0.065, 0.065, 0.02);
 
-    // Чёткий 3D-нимб с отверстием внутри
     for (let ia = 0; ia < 95; ia++) {
       const a = (ia / 95) * Math.PI * 2;
       for (let ib = 0; ib < 18; ib++) {
@@ -122,7 +122,7 @@
       ctx.fillStyle = "#05060c"; ctx.fillRect(0, 0, W, H);
       const total = COLS * ROWS, zbuf = new Float32Array(total).fill(-1e9), grid = new Float32Array(total), tGrid = new Uint8Array(total);
       const isWide = W / H > 1.1;
-      const pScale = isWide ? Math.min(W * 0.48, H * 0.75) : W * 0.64;
+      const pScale = isWide ? Math.min(W * 0.48, H * 0.75) : Math.min(W * 0.76, H * 0.42);
       const sx = pScale / CW, sy = pScale / CH, hoverY = Math.sin(time * 2.2) * 0.05;
       const sinT = Math.sin(0.24), cosT = Math.cos(0.24), sinW = Math.sin(wSpin), cosW = Math.cos(wSpin), sinS = Math.sin(sSpin), cosS = Math.cos(sSpin);
 
@@ -134,7 +134,12 @@
         }
       };
 
-      const wingBaseY = isWide ? 0 : 0.14;
+      // Автоматический разнос по высоте экрана (нимб сверху, крылья в центре, крест снизу)
+      const hToUnit = (H * 2.85) / pScale;
+      const wingBaseY = isWide ? 0 : 0.03 * hToUnit;
+      const cOffX = isWide ? -2.25 : 0, cOffY = isWide ? 0 : -0.22 * hToUnit;
+      const hOffX = isWide ? 2.25 : 0,  hOffY = isWide ? 0.05 : 0.30 * hToUnit;
+
       for (const p of wingPts) {
         const flap = Math.sin(time * 2.3 - p.u * 1.8), bend = flap * 0.54 * Math.pow(p.u, 1.1), lx = p.x - p.side * 0.08;
         const wx = p.side * 0.08 + lx * Math.cos(bend), wz = p.z + Math.abs(lx) * Math.sin(bend) * 0.9, wy = p.y + flap * 0.25 * Math.pow(p.u, 1.2) + hoverY + wingBaseY;
@@ -142,11 +147,7 @@
         plot(wx * cosW + z1 * sinW, y1, -wx * sinW + z1 * cosW + 2.85, p.rim * Math.max(0.3, Math.min(1.2, (3.4 - (-wx * sinW + z1 * cosW + 2.85)) * 0.95)), 1);
       }
 
-      // Координаты креста и нимба: по бокам на ПК, снизу и сверху на телефоне
-      const cOffX = isWide ? -2.25 : 0, cOffY = isWide ? 0 : -1.05;
-      const hOffX = isWide ? 2.25 : 0,  hOffY = isWide ? 0.05 : 1.18;
       const cY = Math.sin(time * 1.9) * 0.05, hY = Math.sin(time * 1.9 + 1.5) * 0.05;
-
       for (const p of crossPts) {
         const y1 = p.y * cosT - p.z * sinT, z1 = p.y * sinT + p.z * cosT;
         plot(p.x * cosS + z1 * sinS + cOffX, y1 + cOffY + cY, -p.x * sinS + z1 * cosS + 2.85, p.rim, 2);
