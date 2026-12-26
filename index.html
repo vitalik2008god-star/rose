@@ -6,64 +6,14 @@
   <title>Мои проекты</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      background: radial-gradient(circle at center, #14061a 0%, #060208 100%);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      padding: 24px;
-      font-family: Consolas, "Courier New", monospace;
-      color: #fff2f8;
-    }
-    .menu-title {
-      font-size: 20px;
-      font-weight: bold;
-      margin-bottom: 8px;
-      text-shadow: 0 0 14px rgba(255, 70, 155, 0.9);
-      text-align: center;
-    }
-    .menu-subtitle {
-      font-size: 13px;
-      color: #b88ca2;
-      margin-bottom: 26px;
-      text-align: center;
-    }
-    .menu-list {
-      width: 100%;
-      max-width: 360px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .menu-card {
-      display: block;
-      text-decoration: none;
-      background: rgba(255, 60, 140, 0.08);
-      border: 1px solid rgba(255, 80, 160, 0.45);
-      border-radius: 14px;
-      padding: 14px 18px;
-      color: #fff2f8;
-      box-shadow: 0 0 15px rgba(255, 60, 140, 0.15);
-      transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
-    }
-    .menu-card:active {
-      transform: scale(0.97);
-    }
-    .menu-card:hover {
-      background: rgba(255, 60, 140, 0.18);
-      box-shadow: 0 0 20px rgba(255, 60, 140, 0.4);
-    }
-    .card-name {
-      font-size: 15px;
-      font-weight: bold;
-      margin-bottom: 4px;
-    }
-    .card-desc {
-      font-size: 12px;
-      color: #cfa6ba;
-    }
+    body { background: radial-gradient(circle at center, #14061a 0%, #060208 100%); min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 24px; font-family: Consolas, monospace; color: #fff2f8; }
+    .menu-title { font-size: 20px; font-weight: bold; margin-bottom: 8px; text-shadow: 0 0 14px rgba(255, 70, 155, 0.9); text-align: center; }
+    .menu-subtitle { font-size: 13px; color: #b88ca2; margin-bottom: 24px; text-align: center; }
+    .menu-list { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 12px; }
+    .menu-card { display: block; text-decoration: none; background: rgba(255, 60, 140, 0.08); border: 1px solid rgba(255, 80, 160, 0.45); border-radius: 14px; padding: 14px 18px; color: #fff2f8; box-shadow: 0 0 15px rgba(255, 60, 140, 0.15); transition: transform 0.15s ease, background 0.2s ease; }
+    .menu-card:active { transform: scale(0.97); }
+    .card-name { font-size: 15px; font-weight: bold; margin-bottom: 4px; }
+    .card-desc { font-size: 12px; color: #cfa6ba; }
   </style>
 </head>
 <body>
@@ -73,7 +23,7 @@
   <div class="menu-list">
     <a href="rose1.html" class="menu-card">
       <div class="card-name">1. Обычная роза</div>
-      <div class="card-desc">Чистая 3D-анимация и музыка</div>
+      <div class="card-desc">Светящаяся 3D-роза с надписью и музыкой</div>
     </a>
 
     <a href="rose2.html" class="menu-card">
@@ -85,17 +35,17 @@
       <div class="card-name">3. Крылья ангела</div>
       <div class="card-desc">Парящие 3D-крылья с субтитрами под ONDA ANDAR</div>
     </a>
+
+    <a href="eye.html" class="menu-card">
+      <div class="card-name">4. Crimson Eye</div>
+      <div class="card-desc">Следящий ASCII-глаз с реакцией на касание</div>
+    </a>
   </div>
 
   <script>
     const tg = document.createElement("script");
     tg.src = "https://telegram.org" + "/js/telegram-web-app.js";
-    tg.onload = () => {
-      if (window.Telegram?.WebApp) {
-        Telegram.WebApp.ready();
-        Telegram.WebApp.expand();
-      }
-    };
+    tg.onload = () => { if (window.Telegram?.WebApp) { Telegram.WebApp.ready(); Telegram.WebApp.expand(); } };
     document.head.appendChild(tg);
   </script>
 </body>
