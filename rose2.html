@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Для тебя</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #060208;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      font-family: Consolas, "Courier New", monospace;
+    }
+    canvas { display: block; }
+
+    /* Блок синхронных субтитров */
+    #lyrics-box {
+      position: fixed;
+      bottom: 74px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 90%;
+      max-width: 520px;
+      text-align: center;
+      pointer-events: none;
+      z-index: 10;
+    }
+    #lyric-line {
+      color: #fff2f8;
+      font-size: 16px;
+      font-weight: bold;
+      line-height: 1.4;
+      text-shadow: 0 0 12px rgba(255, 70, 155, 0.95), 0 2px 6px rgba(0, 0, 0, 0.9);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    #lyric-line.changing {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+
+    #music-btn {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 60, 140, 0.14);
+      border: 1px solid rgba(255, 90, 165, 0.55);
+      color: #ffe6f0;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-family: inherit;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 0 0 14px rgba(255, 60, 140, 0.35);
+      backdrop-filter: blur(4px);
+      transition: all 0.25s ease;
+      z-index: 10;
+    }
+    #music-btn.playing {
+      opacity: 0.6;
+      font-size: 12px;
+      padding: 6px 12px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <div id="lyrics-box">
+    <div id="lyric-line"></div>
+  </div>
+
+  <audio id="bgm" src="music.mp3" loop preload="auto"></audio>
+  <button id="music-btn">🔇 Нажми для звука</button>
+
+  <script>
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const WORD = params.get("text") || "для*тебя*";
+
+    // --- ТАЙМИНГИ СУБТИТРОВ: [секунда_начала, "Текст строки"] ---
+    const SUBTITLES = [
+      [0.0,  "♪ ♪ ♪"],
+      [9.0,  "Вокруг меня серый мир, хочу остаться в пространстве"],
+      [14.0, "Где знают только твой ник, и ты решаешь, кем станешь"],
+      [19.0, "Если б я был бы машиной, может, меня бы любили"],
+      [23.0, "Я состоял бы из кода — заместо боли лишь скрипт"],
+      [28.0, "Знал бы про всё в этом мире и как общаться с людьми"],
+      [33.0, "Если б я был бы машиной, может, тогда бы я жил"],
+      [38.0, "Брожу по старым сетям, здесь всё совсем по-другому"],
+      [43.0, "Я вижу столько всего, будто весь мир на ладони"],
+      [47.0, "Многое произошло, что я запомню надолго"],
+      [52.0, "И все друзья далеко, но прямо рядом со мною"],
+      [57.0, "Всё моё тело вплоть до ног со-состоит из металла"],
+      [63.0, "Мои мозги оцифруют — бесконечная память"],
+      [67.0, "Так хорошо, когда в сети — боюсь останусь в оффлайне"],
+      [71.0, "Те цифровые увечья останутся моей тайной"],
+      [76.0, "Если б я был бы машиной, может, меня бы любили"],
+      [81.0, "Я состоял бы из кода — заместо боли лишь скрипт"],
+      [86.0, "Знал бы про всё в этом мире и как общаться с людьми"],
+      [91.0, "Если б я был бы машиной, может, тогда бы я жил"]
+    ];
+
+    const audio = document.getElementById("bgm");
+    const musicBtn = document.getElementById("music-btn");
+    const lyricEl = document.getElementById("lyric-line");
+    audio.volume = 0.65;
+
+    let currentIdx = -1;
+
+    function updateSubtitles() {
+      if (audio.paused && audio.currentTime === 0) return;
+      const t = audio.currentTime;
+
+      let activeIdx = -1;
+      for (let i = 0; i < SUBTITLES.length; i++) {
+        if (t >= SUBTITLES[i][0]) {
+          activeIdx = i;
+        } else {
+          break;
+        }
+      }
+
+      if (activeIdx !== currentIdx && activeIdx !== -1) {
+        currentIdx = activeIdx;
+        lyricEl.classList.add("changing");
+        setTimeout(() => {
+          lyricEl.textContent = SUBTITLES[currentIdx][1];
+          lyricEl.classList.remove("changing");
+        }, 140);
+      }
+    }
+
+    // --- Управление звуком ---
+    function updateBtn() {
+      if (!audio.paused) {
+        musicBtn.textContent = "🔊 Играет";
+        musicBtn.classList.add("playing");
+      } else {
+        musicBtn.textContent = "🔇 Нажми для звука";
+        musicBtn.classList.remove("playing");
+      }
+    }
+
+    function playMusic() {
+      audio.play().then(updateBtn).catch(updateBtn);
+    }
+
+    window.addEventListener("load", playMusic);
+    document.body.addEventListener("click", () => {
+      if (audio.paused) playMusic();
+    });
+
+    musicBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (audio.paused) playMusic();
+      else {
+        audio.pause();
+        updateBtn();
+      }
+    });
+
+    // --- Анимация 3D-розы ---
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
+
+    let W, H, COLS, ROWS, CELL_W, CELL_H;
+    function resize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+      CELL_W = W < 500 ? 7 : 9;
+      CELL_H = W < 500 ? 11 : 14;
+      COLS = Math.floor(W / CELL_W);
+      ROWS = Math.floor(H / CELL_H);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    const points = [];
+    const U_STEPS = 155;
+    const V_STEPS = 320;
+
+    for (let iu = 0; iu < U_STEPS; iu++) {
+      const u = iu / (U_STEPS - 1);
+      for (let iv = 0; iv < V_STEPS; iv++) {
+        const theta = (iv / (V_STEPS - 1)) * 20 * Math.PI;
+        const phi = (Math.PI / 2) * Math.exp(-theta / (8 * Math.PI));
+        const mod = ((3.6 * theta) % (2 * Math.PI)) / Math.PI;
+        const petalCut = 1 - 0.5 * Math.pow(1.25 * Math.pow(1 - mod, 2) - 0.25, 2);
+        const yBase = 1.95653 * (u * u) * Math.pow(1.27689 * u - 1, 2) * Math.sin(phi);
+        const r = petalCut * (u * Math.sin(phi) + yBase * Math.cos(phi));
+
+        const x = r * Math.sin(theta);
+        const y = petalCut * (u * Math.cos(phi) - yBase * Math.sin(phi)) - 0.42;
+        const z = r * Math.cos(theta);
+
+        const rim = Math.pow(u, 1.4) * (0.4 + 0.6 * petalCut);
+        points.push({ x, y, z, rim });
+      }
+    }
+
+    function roseColor(t) {
+      t = Math.max(0.08, Math.min(1.0, t));
+      let r, g, b;
+      if (t < 0.5) {
+        const k = t / 0.5;
+        r = Math.floor(55 + 175 * k);
+        g = Math.floor(5 + 25 * k);
+        b = Math.floor(25 + 65 * k);
+      } else {
+        const k = (t - 0.5) / 0.5;
+        r = Math.floor(230 + 25 * k);
+        g = Math.floor(30 + 145 * Math.pow(k, 1.4));
+        b = Math.floor(90 + 125 * Math.pow(k, 1.2));
+      }
+      return `rgb(${r},${g},${b})`;
+    }
+
+    let angleX = 0.58;
+    let angleY = 0.0;
+
+    function frame() {
+      ctx.fillStyle = "#060208";
+      ctx.fillRect(0, 0, W, H);
+
+      const zbuf = new Float32Array(COLS * ROWS).fill(-1e9);
+      const grid = new Float32Array(COLS * ROWS).fill(0);
+
+      const sinA = Math.sin(angleX), cosA = Math.cos(angleX);
+      const sinB = Math.sin(angleY), cosB = Math.cos(angleY);
+
+      const minDim = Math.min(W, H);
+      const scaleX = (minDim * 0.92) / CELL_W;
+      const scaleY = (minDim * 0.92) / CELL_H;
+
+      for (let i = 0; i < points.length; i++) {
+        const p = points[i];
+        const y1 = p.y * cosA - p.z * sinA;
+        const z1 = p.y * sinA + p.z * cosA;
+        const x2 = p.x * cosB + z1 * sinB;
+        const z2 = -p.x * sinB + z1 * cosB + 2.65;
+
+        const ooz = 1 / z2;
+        const xp = Math.floor(COLS / 2 + scaleX * ooz * x2);
+        const yp = Math.floor(ROWS / 2 - scaleY * ooz * y1);
+
+        if (xp >= 0 && xp < COLS && yp >= 0 && yp < ROWS) {
+          const idx = yp * COLS + xp;
+          if (ooz > zbuf[idx]) {
+            zbuf[idx] = ooz;
+            const depthLight = Math.max(0.25, Math.min(1.15, (3.15 - z2) * 0.95));
+            grid[idx] = p.rim * depthLight;
+          }
+        }
+      }
+
+      ctx.font = `bold ${CELL_H - 1}px Consolas, "Courier New", monospace`;
+      ctx.textBaseline = "top";
+      ctx.shadowColor = "rgba(255, 45, 130, 0.75)";
+      ctx.shadowBlur = 9;
+
+      for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLS; x++) {
+          const s = grid[y * COLS + x];
+          if (s > 0) {
+            ctx.fillStyle = roseColor(s);
+            const ch = WORD[(x + y * 3) % WORD.length];
+            ctx.fillText(ch, x * CELL_W, y * CELL_H);
+          }
+        }
+      }
+
+      ctx.shadowBlur = 0;
+      updateSubtitles();
+      angleY += 0.01;
+      requestAnimationFrame(frame);
+    }
+
+    frame();
+  </script>
+</body>
+<a href="index.html" style="position:fixed; top:18px; left:18px; background:rgba(255,60,140,0.14); border:1px solid rgba(255,90,165,0.5); color:#ffe6f0; padding:7px 14px; border-radius:18px; text-decoration:none; font-size:13px; z-index:15;">← Меню</a>
+</html>
