@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Обычная роза</title>
-  <script src="https://telegram.org"></script>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
@@ -17,7 +16,6 @@
       font-family: Consolas, "Courier New", monospace;
     }
     canvas { display: block; }
-
     #back-btn {
       position: fixed;
       top: 18px;
@@ -32,7 +30,6 @@
       backdrop-filter: blur(4px);
       z-index: 15;
     }
-
     #music-btn {
       position: fixed;
       bottom: 24px;
@@ -51,11 +48,7 @@
       transition: all 0.25s ease;
       z-index: 10;
     }
-    #music-btn.playing {
-      opacity: 0.6;
-      font-size: 12px;
-      padding: 6px 12px;
-    }
+    #music-btn.playing { opacity: 0.6; font-size: 12px; padding: 6px 12px; }
   </style>
 </head>
 <body>
@@ -66,13 +59,19 @@
   <button id="music-btn">🔇 Нажми для звука</button>
 
   <script>
-    if (window.Telegram && window.Telegram.WebApp) {
-      window.Telegram.WebApp.ready();
-      window.Telegram.WebApp.expand();
-    }
+    const tg = document.createElement("script");
+    tg.src = "https://telegram.org" + "/js/telegram-web-app.js";
+    tg.onload = () => {
+      if (window.Telegram?.WebApp) {
+        Telegram.WebApp.ready();
+        Telegram.WebApp.expand();
+      }
+    };
+    document.head.appendChild(tg);
 
     const params = new URLSearchParams(window.location.search);
     const WORD = params.get("text") || "для*тебя*";
+    const CENTER_TEXT = params.get("msg") || "я тебя ценю";
 
     // --- Звук ---
     const audio = document.getElementById("bgm");
@@ -97,22 +96,15 @@
     }
 
     function playMusic() {
-      if (fileError) return;
-      audio.play().then(updateBtn).catch(updateBtn);
+      if (!fileError) audio.play().then(updateBtn).catch(updateBtn);
     }
 
     window.addEventListener("load", playMusic);
-    document.body.addEventListener("click", () => {
-      if (audio.paused) playMusic();
-    });
-
+    document.body.addEventListener("click", () => { if (audio.paused) playMusic(); });
     musicBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       if (audio.paused) playMusic();
-      else {
-        audio.pause();
-        updateBtn();
-      }
+      else { audio.pause(); updateBtn(); }
     });
 
     // --- Настройка сетки и розы ---
@@ -132,13 +124,10 @@
     resize();
 
     const points = [];
-    const U_STEPS = 155;
-    const V_STEPS = 320;
-
-    for (let iu = 0; iu < U_STEPS; iu++) {
-      const u = iu / (U_STEPS - 1);
-      for (let iv = 0; iv < V_STEPS; iv++) {
-        const theta = (iv / (V_STEPS - 1)) * 20 * Math.PI;
+    for (let iu = 0; iu < 155; iu++) {
+      const u = iu / 154;
+      for (let iv = 0; iv < 320; iv++) {
+        const theta = (iv / 319) * 20 * Math.PI;
         const phi = (Math.PI / 2) * Math.exp(-theta / (8 * Math.PI));
         const mod = ((3.6 * theta) % (2 * Math.PI)) / Math.PI;
         const petalCut = 1 - 0.5 * Math.pow(1.25 * Math.pow(1 - mod, 2) - 0.25, 2);
@@ -148,7 +137,6 @@
         const x = r * Math.sin(theta);
         const y = petalCut * (u * Math.cos(phi) - yBase * Math.sin(phi)) - 0.42;
         const z = r * Math.cos(theta);
-
         const rim = Math.pow(u, 1.4) * (0.4 + 0.6 * petalCut);
         points.push({ x, y, z, rim });
       }
@@ -171,8 +159,36 @@
       return `rgb(${r},${g},${b})`;
     }
 
-    let angleX = 0.58;
-    let angleY = 0.0;
+    function drawCenterPhrase() {
+      if (!CENTER_TEXT) return;
+      const lines = CENTER_TEXT.split("|");
+      const fontSize = Math.max(13, Math.min(18, Math.floor(Math.min(W, H) / 34)));
+      const lineHeight = fontSize * 1.3;
+
+      ctx.save();
+      ctx.font = `bold ${fontSize}px Consolas, "Courier New", monospace`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      const maxWidth = Math.max(...lines.map(l => ctx.measureText(l).width));
+      const boxH = lines.length * lineHeight;
+
+      const grad = ctx.createRadialGradient(W / 2, H / 2, 2, W / 2, H / 2, Math.max(maxWidth, boxH) * 0.85);
+      grad.addColorStop(0, "rgba(6, 2, 8, 0.85)");
+      grad.addColorStop(1, "rgba(6, 2, 8, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(W / 2 - maxWidth, H / 2 - boxH, maxWidth * 2, boxH * 2);
+
+      ctx.shadowColor = "rgba(255, 80, 160, 0.95)";
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = "#fff5f9";
+
+      const startY = H / 2 - ((lines.length - 1) * lineHeight) / 2;
+      lines.forEach((line, i) => ctx.fillText(line, W / 2, startY + i * lineHeight));
+      ctx.restore();
+    }
+
+    let angleX = 0.58, angleY = 0.0;
 
     function frame() {
       ctx.fillStyle = "#060208";
@@ -203,8 +219,7 @@
           const idx = yp * COLS + xp;
           if (ooz > zbuf[idx]) {
             zbuf[idx] = ooz;
-            const depthLight = Math.max(0.25, Math.min(1.15, (3.15 - z2) * 0.95));
-            grid[idx] = p.rim * depthLight;
+            grid[idx] = p.rim * Math.max(0.25, Math.min(1.15, (3.15 - z2) * 0.95));
           }
         }
       }
@@ -219,13 +234,13 @@
           const s = grid[y * COLS + x];
           if (s > 0) {
             ctx.fillStyle = roseColor(s);
-            const ch = WORD[(x + y * 3) % WORD.length];
-            ctx.fillText(ch, x * CELL_W, y * CELL_H);
+            ctx.fillText(WORD[(x + y * 3) % WORD.length], x * CELL_W, y * CELL_H);
           }
         }
       }
 
       ctx.shadowBlur = 0;
+      drawCenterPhrase();
       angleY += 0.01;
       requestAnimationFrame(frame);
     }
@@ -233,5 +248,5 @@
     frame();
   </script>
 </body>
-<a href="index.html" style="position:fixed; top:18px; left:18px; background:rgba(255,60,140,0.14); border:1px solid rgba(255,90,165,0.5); color:#ffe6f0; padding:7px 14px; border-radius:18px; text-decoration:none; font-size:13px; z-index:15;">← Меню</a>
+<a href="index.html" style="position:fixed; top:18px; right:18px; background:rgba(255,60,140,0.18); border:1px solid rgba(255,90,165,0.55); color:#ffe6f0; padding:7px 14px; border-radius:18px; text-decoration:none; font-size:13px; z-index:20;">← Меню</a>
 </html>
